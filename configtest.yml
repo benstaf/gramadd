@@ -1,0 +1,13 @@
+interact:
+  - source: "list"
+    users_file: "nnif_knu.txt"
+    follow: true  # Follows the user before interacting
+    send_messages:
+      enabled: true
+      messages:
+        - " hi, how are you today?"
+      send_message_after_follow: true  # Sends DM only after following
+      delay: 2-3  # Random delay to avoid spam detection
+    comment:
+      enabled: true
+      percentage: 100
