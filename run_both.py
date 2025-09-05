@@ -1,6 +1,7 @@
 import subprocess
 import random
 import time
+import sys
 
 from uiautomator2 import Device
 
@@ -11,8 +12,10 @@ total_runs = 6
 
 # Define the two commands
 #cmd1 = ["python", "run.py", "--config", "configithub.yml"]
-cmd1 = ["python", "run.py", "--config", "configinstag.yml"]
-cmd2 = ["python", "run.py", "--config", "configinstag2.yml"]
+#cmd1 = ["python", "run.py", "--config", "configinstag.yml"]
+cmd1 = ["python", "run.py", "--config", "configinstag_slidingwindows.yml"]
+#cmd2 = ["python", "run.py", "--config", "configinstag2.yml"]
+cmd2 = ["python", "run.py", "--config", "configinstag2_slidingwindows.yml"]
 
 # Initialize tracking variables
 current = None
@@ -116,10 +119,18 @@ while run_count < total_runs:
         unlock_device("dahlias")
 
     # Run the selected command
-    if choice == 1:
-        subprocess.call(cmd1)
-    else:
-        subprocess.call(cmd2)
+
+    try:
+        if choice == 1:
+           subprocess.run(cmd1, check=True)
+        else:
+            subprocess.run(cmd2, check=True)
+    except subprocess.CalledProcessError as e:
+            print(f"[!] Child script exited with error ({e.returncode}). Stopping run_both.")
+            sys.exit(1)
+
+
+
 
     run_count += 1
 

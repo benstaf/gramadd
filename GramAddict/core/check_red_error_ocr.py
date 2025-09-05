@@ -2,6 +2,7 @@ import io
 import logging
 import requests
 from PIL import Image
+import sys
 
 logger = logging.getLogger(__name__)
 

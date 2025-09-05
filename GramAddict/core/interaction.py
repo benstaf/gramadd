@@ -11,6 +11,10 @@ import emoji
 import spintax
 from colorama import Fore, Style
 
+
+
+
+
 from GramAddict.core import storage
 from GramAddict.core.device_facade import (
     DeviceFacade,
@@ -41,6 +45,18 @@ from GramAddict.core.views import (
 )
 
 
+
+from GramAddict.core.rate_limiter import (
+    is_comment_rate_limited, 
+    record_comment,
+    is_like_rate_limited,
+    record_like,
+    is_follow_rate_limited,
+    record_follow,
+    initialize_rate_limiters
+)
+
+
 from GramAddict.core.check_red_error_ocr import _check_red_flagged_comment
 
 logger = logging.getLogger(__name__)
@@ -57,6 +73,30 @@ RETRY_FILE = "retry_users.json"
 import os
 import json
 from datetime import datetime
+
+
+
+def can_comment_session(session_state: SessionState, comment_percentage: int) -> bool:
+    """Check if commenting is allowed based on session limits and rate limiting"""
+    comment_chance = randint(1, 100)
+    
+    # Check traditional session limit
+    session_limit_ok = not session_state.check_limit(
+        limit_type=session_state.Limit.COMMENTS, output=False
+    )
+    
+    # Check rate limiting
+    is_rate_limited, rate_reason = is_comment_rate_limited()
+    
+    if is_rate_limited:
+        logger.info(
+            f"Comment rate limited: {rate_reason}",
+            extra={"color": f"{Fore.YELLOW}"}
+        )
+    
+    return session_limit_ok and not is_rate_limited and (comment_chance <= comment_percentage)
+
+
 
 
 
@@ -89,7 +129,7 @@ def load_config(config):
     args = config.args
     configs = config
     ResourceID = resources(config.args.app_id)
-
+    initialize_rate_limiters(args)
 
 def interact_with_user(
     device,
@@ -358,8 +398,7 @@ def interact_with_user(
                 else:
                     logger.warning("Fail to like post. Let's continue...")
                 if comment_percentage != 0 and can_comment(
-                    media_type, profile_filter, current_mode
-                ):
+                    media_type, profile_filter, current_mode) and can_comment_session(session_state, comment_percentage):
                     if number_of_commented < max_comments_pro_user:
                         comment_done = _comment(
                             device,
@@ -663,8 +702,7 @@ def _comment(
     args,
     session_state: SessionState,                                                                                                                            media_type: MediaType,
 ) -> bool:
-    if not session_state.check_limit(                                                                                                                           limit_type=session_state.Limit.COMMENTS, output=False
-    ):
+#    if not session_state.check_limit(limit_type=session_state.Limit.COMMENTS, output=False):
         if not random_choice(comment_percentage):
             return False
         universal_actions = UniversalActions(device)
@@ -753,9 +791,12 @@ def _comment(
                 ):
                     logger.info("Comment succeed.", extra={"color": f"{Fore.GREEN}"})
                     session_state.totalComments += 1
+                    record_comment()
                     comment_confirmed = True
                 else:
                     logger.warning("Failed to check if comment succeed - Fire and Forget mode.")
+                    session_state.totalComments += 1
+                    record_comment()
                     comment_confirmed = True #False
 
                 logger.info("Go back to post view.")
@@ -771,7 +812,7 @@ def _comment(
                 universal_actions._swipe_points(
                     direction=Direction.DOWN, delta_y=randint(150, 250)
                 )
-    return False
+        return False
 
 
 
