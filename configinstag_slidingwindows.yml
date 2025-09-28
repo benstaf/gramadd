@@ -14,9 +14,9 @@ app-id: com.instagram.android #even with clones because of virtualization, nativ
 launch-app-id: com.instagram.android #dkapp.hdm.tve #app cloned 
 use-cloned-app: false
 allow-untested-ig-version: true # Using an untested version of IG would cause unexpected behavior because some elements in the user interface may have >
-screen-sleep: true                                                                                                                                     
+screen-sleep: false #true
 screen-record: false
-speed-multiplier: 2 #1
+speed-multiplier: 1.55 #1
 debug: true  # false
 close-apps: false
 kill-atx-agent: false
@@ -47,9 +47,9 @@ truncate-sources: 2-5
 #place-posts-recent: [ place1, place2 ]
 #place-likers-top: [ place1, place2 ]
 #place-likers-recent: [ place1, place2 ]
-interact-from-file: elcansky.txt #nobel_ua.txt #elcansky.txt#cnu_vs_official.txt # pnpu_korolenko.txt #foreignphilologyfaculty.txt # missukraine_official.txt # nnif_knu.txt #instalist_test.txt # [usernames1.txt 10-15, usernames2.txt 3]
+interact-from-file: knu_kim.txt #  nobel_ua.txt #elcansky.txt #cnu_vs_official.txt # pnpu_korolenko.txt #foreignphilologyfaculty.txt # missukraine_official.txt # nnif_knu.txt #instalist_test.txt # [usernames1.txt 10-15, usernames2.txt 3]
 #posts-from-file: posts.txt
-feed: 1-2 # is the number of likes you will give in feed
+#feed: 1-2 # is the number of likes you will give in feed
 
 ## Special modifier for jobs and sources
 watch-video-time: 15-35
@@ -96,7 +96,7 @@ carousel-count: 2-3
 carousel-percentage: 60-70
 max-comments-pro-user: 1-2
 comment-percentage: 98-99 #60-70 #30-40
-pm-percentage: 20-30 #30-40
+pm-percentage: 20-30
 interact-percentage: 95-98
 follow-percentage: 30-40
 follow-limit: 50
@@ -115,15 +115,15 @@ total-unfollows-limit: 40-50
 total-watches-limit: 120-150
 total-successful-interactions-limit: 120-150
 total-interactions-limit: 280-300
-total-comments-limit: 2-3
-total-pm-limit: 3-5
+total-comments-limit: 2
+total-pm-limit: 2
 total-scraped-limit: 100-150
 
 #Sliding windows limits
 
 comment-burst-limit: 1
-comment-burst-minutes: 1
-comment-short-limit: 2
+comment-burst-minutes: 1.2
+comment-short-limit: 3
 comment-short-minutes: 4
 comment-medium-limit: 8
 comment-medium-minutes: 15
@@ -131,6 +131,12 @@ comment-hourly-limit: 15
 comment-hourly-minutes: 60
 comment-daily-limit: 50
 comment-daily-minutes: 1440
+
+end-if-comment-burst-limited: false
+end-if-comment-short-limited: true
+end-if-comment-medium-limited: true
+end-if-comment-hourly-limited: true
+end-if-comment-daily-limited: true
 
 
 #################################################################
@@ -150,4 +156,4 @@ end-if-pm-limit-reached: false
 #working-hours: [10.15-16.40, 18.15-22.46]
 time-delta: 10-15
 repeat: 280-320
-total-sessions: 1-2 # -1 or commented for infinite sessions
+total-sessions: 1 # -1 or commented for infinite sessions

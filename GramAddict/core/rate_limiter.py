@@ -17,13 +17,13 @@ logger = logging.getLogger(__name__)
 class RateWindow:
     """Defines a rate limiting window"""
     max_actions: int
-    minutes: int
+    minutes: float
     name: str
     description: Optional[str] = None
     def __post_init__(self):
         # Ensure values are always integers even if config/args pass strings
         self.max_actions = int(self.max_actions)
-        self.minutes = int(self.minutes)
+        self.minutes = float(self.minutes)
 
 class ActionRateTracker:
     """
@@ -41,25 +41,69 @@ class ActionRateTracker:
         self.action_timestamps.append(datetime.now())
         logger.debug(f"Recorded {self.action_name} at {datetime.now()}")
     
-    def check_rate_limits(self) -> Tuple[bool, str]:
+    def check_rate_limits(self) -> Tuple[bool, str, Optional[str],Optional[float] ]:
         """
         Check all rate limiting windows
-        Returns (is_limited, reason)
+        Returns (is_limited, reason, window.name)
         """
         self._clean_old_timestamps()
         now = datetime.now()
         
         for window in self.windows:
-            cutoff_time = now - timedelta(minutes=int(window.minutes))
+            cutoff_time = now - timedelta(minutes=float(window.minutes))
             recent_count = sum(1 for ts in self.action_timestamps if ts >= cutoff_time)
             
             if recent_count >= window.max_actions:
+# Oldest action in this window will free a slot
+                oldest = min(recent_timestamps)
+                next_free_time = oldest + timedelta(minutes=float(window.minutes))
+                seconds_left = (next_free_time - now).total_seconds()
                 reason = f"{window.name} limit exceeded: {recent_count}/{window.max_actions} {self.action_name}s in {window.minutes}min"
                 if window.description:
                     reason += f" ({window.description})"
-                return True, reason
+                return True, reason, window.name, seconds_left
         
-        return False, ""
+        return False, "", None, None
+
+
+
+    def check_rate_limits(self) -> Tuple[bool, str, Optional[str], Optional[float]]:
+        """
+        Check all rate limiting windows
+        Returns (is_limited, reason, window.name, seconds_left)
+        """
+        self._clean_old_timestamps()
+        now = datetime.now()
+
+        for window in self.windows:
+            cutoff_time = now - timedelta(minutes=float(window.minutes))
+            recent_timestamps = [ts for ts in self.action_timestamps if ts >= cutoff_time]
+            recent_count = len(recent_timestamps)
+
+            if recent_count >= window.max_actions:
+                seconds_left = None
+                if recent_timestamps:  # safeguard against empty list
+                    oldest = min(recent_timestamps)
+                    next_free_time = oldest + timedelta(minutes=float(window.minutes))
+                    seconds_left = (next_free_time - now).total_seconds()
+
+                reason = (
+                    f"{window.name} limit exceeded: "
+                    f"{recent_count}/{window.max_actions} {self.action_name}s "
+                    f"in {window.minutes}min"
+                )
+                if window.description:
+                    reason += f" ({window.description})"
+
+                return True, reason, window.name, seconds_left
+
+        return False, "", None, None
+
+
+
+
+
+
     
     def get_window_status(self) -> List[dict]:
         """Get current status of all windows for debugging"""
@@ -68,7 +112,7 @@ class ActionRateTracker:
         status = []
         
         for window in self.windows:
-            cutoff_time = now - timedelta(minutes=int(window.minutes))
+            cutoff_time = now - timedelta(minutes=float(window.minutes))
             recent_count = sum(1 for ts in self.action_timestamps if ts >= cutoff_time)
             status.append({
                 'name': window.name,
@@ -86,7 +130,7 @@ class ActionRateTracker:
             return
         
         max_minutes = max(window.minutes for window in self.windows)
-        cutoff = datetime.now() - timedelta(minutes=int(max_minutes))
+        cutoff = datetime.now() - timedelta(minutes=float(max_minutes))
         
         while self.action_timestamps and self.action_timestamps[0] < cutoff:
             self.action_timestamps.popleft()

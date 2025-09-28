@@ -303,6 +303,37 @@ class CoreArguments(Plugin):
                 "help": "end session if comments limit is reached",
                 "action": "store_true",
             },
+
+
+            {
+                "arg": "--end-if-comment-burst-limited",
+                "help": "end session if the burst comment rate limit is reached",
+                "action": "store_true",
+            },
+            {
+                "arg": "--end-if-comment-short-limited",
+                "help": "end session if the short-term comment rate limit is reached",
+                "action": "store_true",
+            },
+            {
+                "arg": "--end-if-comment-medium-limited",
+                "help": "end session if the medium-term comment rate limit is reached",
+                "action": "store_true",
+            },
+            {
+                "arg": "--end-if-comment-hourly-limited",
+                "help": "end session if the hourly comment rate limit is reached",
+                "action": "store_true",
+            },
+            {
+                "arg": "--end-if-comment-daily-limited",
+                "help": "end session if the daily comment rate limit is reached",
+                "action": "store_true",
+            },
+
+
+
+
             {
                 "arg": "--end-if-pm-limit-reached",
                 "help": "end session if pm limit is reached",

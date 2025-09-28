@@ -24,10 +24,10 @@ run_count = 0
 
 
 
-def unlock_device(password="YOURPASSWORD"):
+def unlock_device_redminote12turbo(password="YOURPASSWORD"):
     """
     Unlock MIUI lockscreen with password using uiautomator2 and press Enter instead of tapping OK.
-    Tested on Redmi Note 12 Turbo.
+    Tested on Redmi Note 12 Turbo, and usually specific to each device and OS
     """
 
     print("[*] Connecting to device...")
@@ -116,7 +116,7 @@ while run_count < total_runs:
 
 
     if run_count > 0:
-        unlock_device("dahlias")
+        unlock_device_redminote12turbo("dahlias")
 
     # Run the selected command
 

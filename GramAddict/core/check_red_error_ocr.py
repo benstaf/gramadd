@@ -7,7 +7,7 @@ import sys
 logger = logging.getLogger(__name__)
 
 
-def query_ocr(image: Image.Image, language: str = "eng") -> str:
+def query_ocr_hf(image: Image.Image, language: str = "eng") -> str:
     """
     Send an image to your Hugging Face FastAPI OCR Space and return extracted text.
     """
@@ -26,7 +26,7 @@ def query_ocr(image: Image.Image, language: str = "eng") -> str:
         files = {"image": ("image.png", img_bytes, "image/png")}
 
         logger.debug(f"Sending POST request to {HF_SPACE_URL}")
-        response = requests.post(HF_SPACE_URL, files=files, timeout=60)
+        response = requests.post(HF_SPACE_URL, files=files, timeout=10)
         response.raise_for_status()
 
         api_response = response.json()
@@ -51,6 +51,57 @@ def query_ocr(image: Image.Image, language: str = "eng") -> str:
     except Exception as e:
         logger.error(f"OCR query failed: {e}")
         return ""
+
+
+
+
+
+def query_ocr(image: Image.Image) -> str:
+    """
+    Send an image to OCR.Space API (English only) and return extracted text.
+    """
+    logger.info("Starting OCR request to OCR.Space")
+
+    OCR_SPACE_URL = "https://api.ocr.space/parse/image"
+    API_KEY = "K89572908888957"  # Your OCR.Space API key
+
+    try:
+        # Convert PIL image to bytes
+        logger.debug("Encoding image to PNG bytes")
+        img_bytes = io.BytesIO()
+        image.save(img_bytes, format="PNG")
+        img_bytes.seek(0)
+
+        # Must match OCR.Space API parameters
+        files = {"file": ("image.png", img_bytes, "image/png")}
+        data = {"apikey": API_KEY, "language": "eng"}
+
+        logger.debug(f"Sending POST request to {OCR_SPACE_URL}")
+        response = requests.post(OCR_SPACE_URL, files=files, data=data, timeout=6)
+        response.raise_for_status()
+
+        api_response = response.json()
+
+        if "ParsedResults" not in api_response:
+            error_msg = api_response.get("ErrorMessage", "Unknown OCR error")
+            logger.error(f"OCR API returned failure: {error_msg}")
+            return ""
+
+        extracted_text = api_response["ParsedResults"][0].get("ParsedText", "")
+
+        logger.info("OCR completed successfully.")
+        return extracted_text.strip()
+
+    except requests.exceptions.Timeout:
+        logger.error("OCR.Space API request timed out")
+        return ""
+    except requests.exceptions.RequestException as e:
+        logger.error(f"OCR.Space API request failed: {e}")
+        return ""
+    except Exception as e:
+        logger.error(f"OCR query failed: {e}")
+        return ""
+
 
 
 

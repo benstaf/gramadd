@@ -71,7 +71,7 @@ def start_bot(**kwargs):
     config_examples()
 
     # Check for updates
-    check_if_updated()
+#    check_if_updated()
 
     # Move username folders to a main directory -> accounts
     if "--move-folders-in-accounts" in configs.args:
@@ -99,7 +99,7 @@ def start_bot(**kwargs):
             "You have to specify one of these actions: " + ", ".join(configs.actions)
         )
         return
-    device = create_device(configs.device_id, configs.app_id)
+    device = create_device(configs.device_id, configs.app_id,configs.launch_app_id)
     session_state = None
     if str(configs.args.total_sessions) != "-1":
         total_sessions = get_value(configs.args.total_sessions, None, -1)

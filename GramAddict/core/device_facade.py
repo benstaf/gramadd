@@ -17,9 +17,9 @@ from GramAddict.core.utils import random_sleep
 logger = logging.getLogger(__name__)
 
 
-def create_device(device_id, app_id):
+def create_device(device_id, app_id,launch_app_id):
     try:
-        return DeviceFacade(device_id, app_id)
+        return DeviceFacade(device_id, app_id,launch_app_id)
     except ImportError as e:
         logger.error(str(e))
         return None
@@ -81,10 +81,10 @@ class Mode(Enum):
 
 
 class DeviceFacade:
-    def __init__(self, device_id, app_id):
+    def __init__(self, device_id, app_id,launch_app_id):
         self.device_id = device_id
         self.app_id = app_id
-#        self.launch_app_id = launch_app_id
+        self.launch_app_id = launch_app_id
         try:
             if device_id is None or "." not in device_id:
                 self.deviceV2 = uiautomator2.connect(
@@ -107,8 +107,9 @@ class DeviceFacade:
 
     def _ig_is_opened(self) -> bool:
         current = self._get_current_app()
-#        return current in [self.app_id, self.launch_app_id]
-        return current in [self.app_id, "dkapp.euk.dcw"]
+#        logger.debug(f"Current app: {current} | app_id: {self.app_id} | launch_app_id: {self.launch_app_id}")
+        return current in [self.app_id, self.launch_app_id]
+#        return current in [self.app_id, "dkapp.euk.dcw"]
 
 
     def check_if_ig_is_opened(func):
@@ -575,6 +576,69 @@ class DeviceFacade:
             except uiautomator2.JSONRPCError as e:
                 raise DeviceFacade.JsonRpcError(e)
 
+
+
+        def double_click(self, padding=0.3, obj_over=0):
+            """Double click randomly in the selected view using padding.
+            If bounds are not found, fallback to screen center with random shift (0–10%).
+            """
+            visible_bounds = self.get_bounds()
+
+            if visible_bounds:
+                # Normal behavior
+                horizontal_len = visible_bounds["right"] - visible_bounds["left"]
+                vertical_len = visible_bounds["bottom"] - max(
+                    visible_bounds["top"], obj_over
+                )
+                horizontal_padding = int(padding * horizontal_len)
+                vertical_padding = int(padding * vertical_len)
+                random_x = int(
+                    uniform(
+                        visible_bounds["left"] + horizontal_padding,
+                        visible_bounds["right"] - horizontal_padding,
+                    )
+                )
+                random_y = int(
+                    uniform(
+                        visible_bounds["top"] + vertical_padding,
+                        visible_bounds["bottom"] - vertical_padding,
+                    )
+                )
+            else:
+                # Fallback: center with random 0–10% shift
+                width, height = self.deviceV2.window_size()  # (w, h)
+                max_shift_x = int(width * 0.10)   # 10% of width
+                max_shift_y = int(height * 0.10)  # 10% of height
+
+                # Generate a random shift in both directions (positive or negative)
+                shift_x = int(uniform(-max_shift_x, max_shift_x))
+                shift_y = int(uniform(-max_shift_y, max_shift_y))
+
+                random_x = width // 2 + shift_x
+                random_y = height // 2 + shift_y
+
+                logger.warning(
+                    f"Bounds not found. Falling back to center double click "
+                    f"with random shift: ({random_x},{random_y})"
+                )
+
+            # Perform the double click
+            time_between_clicks = uniform(0.050, 0.140)
+
+            try:
+                logger.debug(
+                    f"Double click in ({random_x},{random_y}) "
+                    f"with t={int(time_between_clicks*1000)}ms."
+                )
+                self.deviceV2.double_click(
+                    random_x, random_y, duration=time_between_clicks
+                )
+                DeviceFacade.sleep_mode(SleepTime.DEFAULT)
+            except uiautomator2.JSONRPCError as e:
+                logger.warning(f"Double click failed: {e}")
+
+
+
         def scroll(self, direction):
             try:
                 if direction == Direction.UP:
@@ -652,6 +716,16 @@ class DeviceFacade:
                 return self.viewV2.info["bounds"]
             except uiautomator2.JSONRPCError as e:
                 raise DeviceFacade.JsonRpcError(e)
+
+        def get_bounds(self) -> dict | None:
+            try:
+                return self.viewV2.info["bounds"]
+            except uiautomator2.JSONRPCError as e:
+                logger.warning(f"Could not get bounds: {e}")
+                return None
+
+
+
 
         def get_height(self) -> int:
             bounds = self.get_bounds()

@@ -222,7 +222,7 @@ class ActionBarView:
 	       self.first_check = False
 	    try:
 	        current_app = self.device.deviceV2.app_current()
-	        logger.debug(f"[DEBUG] Foreground app: {current_app}")
+#	        logger.debug(f"[DEBUG] Foreground app: {current_app}")
 #	        xml = self.device.deviceV2.dump_hierarchy()
 #	        logger.debug(f"[DEBUG] First 30000 chars of hierarchy: {xml[:30000]}")
 	        action_bar = self.device.find(
@@ -309,8 +309,8 @@ resourceIdMatches=case_insensitive_re(ResourceID.ACTION_BAR_CONTAINER),
 	        _global_first_check = False
 
 	    try:
-	  #      current_app = self.device.deviceV2.app_current()
-	   #     logger.debug(f"[DEBUG] Foreground app: {current_app}")
+	        current_app = self.device.deviceV2.app_current()
+#	        logger.debug(f"[DEBUG] Foreground app: {current_app}")
 
 	        # Check global cache (within last 30 seconds)
 	        import time
@@ -734,6 +734,10 @@ class PostsViewList:
 
 	        try:
 	            element_bounds = element_to_swipe_over_obj.get_bounds()
+	            if not element_bounds:
+	                logger.error("PROFILE_TABS_CONTAINER bounds are empty or None.")
+	                return 0
+
 	            logger.debug(f"PROFILE_TABS_CONTAINER bounds: {element_bounds}")
 	            element_to_swipe_over = element_bounds.get("top")
 	            if element_to_swipe_over is None:
@@ -1157,6 +1161,16 @@ class PostsViewList:
 
 
 
+
+    def detect_media_type(device) -> Tuple[Optional[MediaType], int]:
+        """
+        Detect media type by parsing the UI dump.
+        Returns: (media_type, obj_count)
+        """
+        obj_count = 1
+        media_type = MediaType.PHOTO  # Default value
+
+        return media_type, obj_count
 
 
     def _like_in_post_view(
@@ -2498,7 +2512,7 @@ class UniversalActions:
 
     @staticmethod
     def close_keyboard(device):
-        flag = DeviceFacade(device.device_id, device.app_id)._is_keyboard_show()
+        flag = DeviceFacade(device.device_id, device.app_id,device.launch_app_id)._is_keyboard_show()
         if flag:
             logger.debug("The keyboard is currently open. Press back to close.")
             device.back()

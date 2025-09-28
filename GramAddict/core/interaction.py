@@ -15,6 +15,9 @@ from colorama import Fore, Style
 
 
 
+from GramAddict.core.visual_taps import tap_send_button
+
+
 from GramAddict.core import storage
 from GramAddict.core.device_facade import (
     DeviceFacade,
@@ -86,7 +89,7 @@ def can_comment_session(session_state: SessionState, comment_percentage: int) ->
     )
     
     # Check rate limiting
-    is_rate_limited, rate_reason = is_comment_rate_limited()
+    is_rate_limited, rate_reason, rate_window, seconds_left = is_comment_rate_limited()
     
     if is_rate_limited:
         logger.info(
@@ -97,6 +100,37 @@ def can_comment_session(session_state: SessionState, comment_percentage: int) ->
     return session_limit_ok and not is_rate_limited and (comment_chance <= comment_percentage)
 
 
+def can_comment_session(session_state: SessionState, comment_percentage: int) -> bool:
+    """Check if commenting is allowed based on session limits and rate limiting"""
+    comment_chance = randint(1, 100)
+
+    # Check traditional session limit
+    session_limit_ok = not session_state.check_limit(
+        limit_type=session_state.Limit.COMMENTS, output=False
+    )
+
+    # Check rate limiting (with sliding window info)
+    is_rate_limited, rate_reason, rate_window, seconds_left = is_comment_rate_limited()
+
+    if is_rate_limited:
+        if rate_window == "short":
+#        if rate_window and getattr(rate_window, "name", "") == "short":
+            logger.warning(
+                f"Short-term comment limit reached: {rate_reason}. "
+                f"Waiting {seconds_left:.1f}s for next slot...",
+                extra={"color": f"{Fore.YELLOW}"}
+            )
+            if seconds_left > 0:
+                sleep(seconds_left+uniform(0, 20))
+             #   sleep(seconds_left)   # freeze until slot opens
+            is_rate_limited = False  # after sleeping, allow commenting
+        else:
+            logger.info(
+                f"Comment rate limited: {rate_reason} (window={rate_window}). Skipping.",
+                extra={"color": f"{Fore.YELLOW}"}
+            )
+
+    return session_limit_ok and not is_rate_limited and (comment_chance <= comment_percentage)
 
 
 
@@ -615,6 +649,21 @@ def _on_interaction(
                 )
                 can_continue = False
 
+
+# Comment rate limit handling
+#            is_rate_limited, rate_reason, rate_window, seconds_left = is_comment_rate_limited()
+ #           if is_rate_limited:
+    # Config flag e.g. end_if_comment_burst_limited, end_if_comment_daily_limited
+  #              flag_name = f"end_if_comment_{rate_window}_limited"
+   #             if getattr(args, flag_name, False):
+    #                logger.info(
+     #                   f"Reached {rate_window} comment rate limit, finish.",
+      #                  extra={"color": f"{Fore.CYAN}"}
+       #             )
+        #            can_continue = False
+
+
+
             if session_state.check_limit(
                 limit_type=session_state.Limit.TOTAL, output=False
             ):
@@ -799,6 +848,18 @@ def _comment(
                     record_comment()
                     comment_confirmed = True #False
 
+                    # NEW: check if we've hit the short-term limit right after a successful comment
+            #replaced by waiting for sliding window to re-open before next comment
+            #        is_rate_limited, rate_reason, rate_window, seconds_left = is_comment_rate_limited()
+             #       if is_rate_limited and seconds_left > 20 and rate_window != "burst":
+              #          logger.warning(f"All comment slots are full. Next slot in {seconds_left:.1f}s (>20s). Stopping bot early." )
+               #         logger.warning(f"Short-term comment limit reached immediately after posting: {rate_reason}")
+                        # Force session state to look as if hard comment limit was hit
+                #        session_state.totalComments = int(session_state.args.current_comments_limit)
+                 #       return False   # exits _comment gracefully
+
+
+
                 logger.info("Go back to post view.")
                 device.back()
                 return comment_confirmed
@@ -912,6 +973,99 @@ def _send_PM(
         universal_actions.close_keyboard(device)
         device.back()
         return False
+
+
+
+
+
+
+
+def _send_PM(
+    device,
+    session_state: SessionState,
+    my_username: str,
+    swipe_amount: int,
+    private: bool = False,
+) -> bool:
+    universal_actions = UniversalActions(device)
+
+    # Open the DM screen (unchanged logic)
+    if private:
+        options = device.find(
+            classNameMatches=ClassName.FRAME_LAYOUT,
+            descriptionMatches=case_insensitive_re("^Options$"),
+        )
+        if options.exists(Timeout.SHORT):
+            options.click()
+        else:
+            return False
+        send_pm = device.find(
+            classNameMatches=ClassName.BUTTON,
+            textMatches=case_insensitive_re("^Send Message$"),
+        )
+        if send_pm.exists(Timeout.SHORT):
+            send_pm.click()
+        else:
+            return False
+    else:
+        coordinator_layout = device.find(resourceId=ResourceID.COORDINATOR_ROOT_LAYOUT)
+        if coordinator_layout.exists() and swipe_amount != 0:
+            universal_actions._swipe_points(
+                direction=Direction.UP, delta_y=swipe_amount
+            )
+        message_button = device.find(
+            classNameMatches=ClassName.BUTTON_OR_TEXTVIEW_REGEX,
+            enabled=True,
+            textMatches="Message",
+        )
+        if message_button.exists(Timeout.SHORT):
+            message_button.click()
+        else:
+            logger.warning("Cannot find the button for sending PMs!")
+            return False
+
+    # Find message box and type
+    message_box = device.find(
+        resourceId=ResourceID.ROW_THREAD_COMPOSER_EDITTEXT,
+        className=ClassName.EDIT_TEXT,
+        enabled="true",
+    )
+
+    if message_box.exists():
+        message = load_random_message(my_username)
+        if message is None:
+            logger.warning(
+                "If you don't want to comment set 'pm-percentage: 0' in your config.yml."
+            )
+            device.back()
+            return False
+
+        nl, nlv = "\n", "\\n"
+        logger.info(
+            f"Write private message: {message.replace(nl, nlv)}",
+            extra={"color": f"{Fore.CYAN}"},
+        )
+        message_box.set_text(message, Mode.PASTE if args.dont_type else Mode.TYPE)
+
+        # 🎯 Tap the send button by coordinates (no XML)
+        tap_send_button(device)
+
+        # Close keyboard and return to profile view
+        universal_actions.close_keyboard(device)
+        session_state.totalPm += 1
+        logger.info("PM send tapped.", extra={"color": f"{Fore.GREEN}"})
+        device.back()
+        return True
+
+    else:
+        logger.info("PM to this user may be limited.")
+        universal_actions.close_keyboard(device)
+        device.back()
+        return False
+
+
+
+
 
 
 def _load_and_clean_txt_file(
@@ -1044,10 +1198,10 @@ def _follow(device, username, follow_percentage, args, session_state, swipe_amou
             )
             universal_actions.detect_block(device)
         else:
-            logger.error(
+            logger.warning(
                 "Cannot find neither Follow button, Follow Back button, nor Unfollow button."
             )
-            save_crash(device)
+#            save_crash(device)    not necessary to save crash
 
     else:
         logger.info("Reached total follows limit, not following.")

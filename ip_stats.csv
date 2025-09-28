@@ -1,0 +1,6 @@
+timestamp,first_try_total,first_try_success,first_try_avg_wait,second_try_total,second_try_success,second_try_avg_wait,failures
+2025-09-23 02:33:06,9,8,55.09,1,0,0,1
+2025-09-24 08:22:04,8,6,54.46,2,0,0,2
+2025-09-25 10:04:44,8,5,56.98,3,1,118.26,2
+2025-09-26 03:38:09,8,3,55.25,5,4,116.75,1
+2025-09-27 03:20:09,14,8,56.29,6,2,114.16,4
