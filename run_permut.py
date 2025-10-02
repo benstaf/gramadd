@@ -127,7 +127,7 @@ while run_count < total_runs:
     #unlock screen
 
  #   if run_count > 0:
-#            unlock_device_redminote12turbo("dahlias")    
+#            unlock_device_redminote12turbo("mypassword")    
 
     # Execute in order
     for idx, account_cmd in enumerate(perm):
