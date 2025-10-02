@@ -1162,15 +1162,15 @@ class PostsViewList:
 
 
 
-    def detect_media_type(device) -> Tuple[Optional[MediaType], int]:
+#    def detect_media_type(device) -> Tuple[Optional[MediaType], int]:
         """
         Detect media type by parsing the UI dump.
         Returns: (media_type, obj_count)
         """
-        obj_count = 1
-        media_type = MediaType.PHOTO  # Default value
+   #     obj_count = 1
+ #       media_type = MediaType.PHOTO  # Default value
 
-        return media_type, obj_count
+  #      return media_type, obj_count
 
 
     def _like_in_post_view(

@@ -88,8 +88,8 @@ telegram-reports: false # for using telegram-reports you have also to configure 
 ##############################################################################
 
 interactions-count: 30-40
-likes-count: 1-2
-likes-percentage: 100
+likes-count: 4
+likes-percentage: 70-100
 stories-count: 1-2
 stories-percentage: 30-40
 carousel-count: 2-3

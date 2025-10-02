@@ -25,6 +25,25 @@ accounts = [cmd1, cmd2, cmd3, cmd4]  # extendable list of commands (cmd4, cmd5, 
 full_accounts = [cmd1, cmd2, cmd3, cmd4]  # extendable list of commands (cmd4, cmd5, ...)
 partial_accounts = [cmd1, cmd2, cmd3]  # extendable list of commands (cmd4, cmd5, ...)
 
+accounts = [
+    cmd1,  # Command 1
+#    cmd2,  # Command 2
+    cmd3,  # Command 3
+    cmd4,  # Command 4
+]
+
+full_accounts = [
+    cmd1,  # Full Command 1
+    cmd2,  # Full Command 2
+    cmd3,  # Full Command 3
+#    cmd4,  # Full Command 4
+]
+
+partial_accounts = [
+    cmd1,  # Partial Command 1
+    cmd2,  # Partial Command 2
+    cmd3,  # Partial Command 3
+]
 
 
 
@@ -90,10 +109,10 @@ last_account = None  # Track last account from previous run
 
 while run_count < total_runs:
 
-    if run_count % 2 == 0:
-        accounts = full_accounts  # Include cmd4 (yes for first, third, etc.)
-    else:
-        accounts = partial_accounts  # Exclude cmd4 (no for second, fourth, etc.)
+#    if run_count % 2 == 0:
+ #       accounts = full_accounts  # Include cmd4 (yes for first, third, etc.)
+  #  else:
+   #     accounts = partial_accounts  # Exclude cmd4 (no for second, fourth, etc.)
 
     # Generate a random permutation of accounts
     perm = random.sample(accounts, len(accounts))
@@ -118,7 +137,10 @@ while run_count < total_runs:
             print(f"[!] Child script exited with error ({e.returncode}). Stopping run_permut.")
             sys.exit(1)
         if not (run_count == total_runs - 1 and idx == len(perm) - 1):
-            refresh_ip(40, 50)
+            if (run_count + 1) % 5 == 0 and idx == len(perm) - 1:
+                        refresh_ip(500, 900)  # fixed 15 minutes
+            else:
+                        refresh_ip(40, 50)
     # Update tracker
     last_account = perm[-1]
     run_count += 1

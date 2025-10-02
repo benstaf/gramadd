@@ -3,15 +3,24 @@ import io
 import logging as logging_library
 import requests 
 import base64
+from dotenv import load_dotenv
+import os
+# Load environment variables
+load_dotenv()
 
 logging=logging_library.getLogger(__name__)
 
 
 
+YOLO_FACE_API = os.getenv("YOLO_FACE_API")
+API_URL = os.getenv("GENDER_API_URL")
+API_BATCH_URL = os.getenv("GENDER_API_BATCH_URL")
+
+
 # Your deployed API URL
-YOLO_FACE_API = "https://benstaf-yolo-face.hf.space"
-API_URL = "https://benstaf-gender-api-fastapi.hf.space/classify/"
-API_BATCH_URL = "https://benstaf-gender-api-fastapi.hf.space/classify_batch/"
+#YOLO_FACE_API = "https://benstaf-yolo-face.hf.space"
+#API_URL = "https://benstaf-gender-api-fastapi.hf.space/classify/"
+#API_BATCH_URL = "https://benstaf-gender-api-fastapi.hf.space/classify_batch/"
 GENDER_CONFIDENCE_THRESHOLD = 0.9
 
 

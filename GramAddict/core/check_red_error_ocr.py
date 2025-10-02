@@ -3,8 +3,19 @@ import logging
 import requests
 from PIL import Image
 import sys
+import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
 
 logger = logging.getLogger(__name__)
+
+HF_SPACE_URL = os.getenv("HF_SPACE_URL")
+OCR_SPACE_URL = os.getenv("OCR_SPACE_URL")
+OCR_SPACE_API_KEY = os.getenv("OCR_SPACE_API_KEY")
+
 
 
 def query_ocr_hf(image: Image.Image, language: str = "eng") -> str:
@@ -13,7 +24,7 @@ def query_ocr_hf(image: Image.Image, language: str = "eng") -> str:
     """
     logger.info("Starting OCR request to Hugging Face Space")
 
-    HF_SPACE_URL = "https://staphbam-tesseract-ocr.hf.space/ocr/"
+#    HF_SPACE_URL = "https://staphbam-tesseract-ocr.hf.space/ocr/"
 
     try:
         # Convert PIL image to bytes
@@ -62,8 +73,8 @@ def query_ocr(image: Image.Image) -> str:
     """
     logger.info("Starting OCR request to OCR.Space")
 
-    OCR_SPACE_URL = "https://api.ocr.space/parse/image"
-    API_KEY = "K89572908888957"  # Your OCR.Space API key
+ #   OCR_SPACE_URL = "https://api.ocr.space/parse/image"
+  #  API_KEY = "K89572908888957"  # Your OCR.Space API key
 
     try:
         # Convert PIL image to bytes
@@ -74,7 +85,7 @@ def query_ocr(image: Image.Image) -> str:
 
         # Must match OCR.Space API parameters
         files = {"file": ("image.png", img_bytes, "image/png")}
-        data = {"apikey": API_KEY, "language": "eng"}
+        data = {"apikey": OCR_SPACE_API_KEY, "language": "eng"}
 
         logger.debug(f"Sending POST request to {OCR_SPACE_URL}")
         response = requests.post(OCR_SPACE_URL, files=files, data=data, timeout=6)
