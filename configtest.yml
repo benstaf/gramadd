@@ -1,6 +1,6 @@
 interact:
   - source: "list"
-    users_file: "nnif_knu.txt"
+    users_file: "mylistaccounts.txt"
     follow: true  # Follows the user before interacting
     send_messages:
       enabled: true
